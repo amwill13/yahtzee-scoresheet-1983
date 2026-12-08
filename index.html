@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAHTZEE!! Scorecard</title>
+  <style>
+    :root {
+      --excel-bg: #ffffff;
+      --grid-border: #bfbfbf;
+      --thick-border: #000000;
+      --header-fill: #d9e1f2;
+      --total-fill: #f2f2f2;
+      --grand-total-fill: #d9ead3;
+      --os-fill: #fce4d6;
+      --note-fill: #fff2cc;
+      --focus-ring: #005fcc;
+      --pos-text: #006100;
+      --neg-text: #9c0006;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Calibri, Arial, Helvetica, sans-serif;
+      background-color: #e9edf2;
+      color: #000000;
+      margin: 0;
+      padding: 16px;
+      font-size: 14px;
+    }
+
+    .toolbar {
+      max-width: 1450px;
+      margin: 0 auto 10px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      padding: 8px 14px;
+      border: 1px solid #888;
+    }
+
+    .toolbar span {
+      font-weight: bold;
+      color: #333;
+    }
+
+    button {
+      background-color: #217346;
+      color: #ffffff;
+      border: 1px solid #185433;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #185433;
+    }
+
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 1px;
+    }
+
+    .sheet-container {
+      max-width: 1450px;
+      margin: 0 auto;
+      overflow-x: auto;
+      background: var(--excel-bg);
+      border: 2px solid var(--thick-border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    table.excel-grid {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 1220px;
+      table-layout: fixed;
+    }
+
+    table.excel-grid th,
+    table.excel-grid td {
+      border: 1px solid var(--grid-border);
+      height: 26px;
+      padding: 2px 4px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .title-cell {
+      font-size: 18px;
+      font-weight: bold;
+      text-align: left !important;
+      padding-left: 8px !important;
+      background-color: #ffffff;
+      border-bottom: 2px solid var(--thick-border) !important;
+    }
+
+    .player-header {
+      background-color: var(--header-fill);
+      font-weight: bold;
+      border-bottom: 2px solid var(--thick-border) !important;
+      border-right: 2px solid var(--thick-border) !important;
+    }
+
+    .player-select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      border: 1px solid #8ea9db;
+      background-color: #ffffff;
+      color: #000000;
+      padding: 1px 2px;
+      cursor: pointer;
+    }
+
+    .os-banner {
+      background-color: var(--os-fill);
+      font-weight: bold;
+      border-bottom: 2px solid var(--thick-border) !important;
+      border-left: 2px solid var(--thick-border) !important;
+    }
+
+    .col-label {
+      width: 68px;
+      text-align: left !important;
+      font-weight: bold;
+      padding-left: 6px !important;
+      background-color: #fafafa;
+    }
+
+    .col-score {
+      width: 58px;
+      border-right: 2px solid var(--thick-border) !important;
+      padding: 1px !important;
+    }
+
+    .col-spacer {
+      width: 24px;
+      background-color: #ffffff;
+      border-top: none !important;
+      border-bottom: none !important;
+    }
+
+    .col-os {
+      width: 38px;
+      background-color: #fff9f5;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .col-os-first {
+      border-left: 2px solid var(--thick-border) !important;
+    }
+
+    select.score-input {
+      width: 100%;
+      height: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      text-align: center;
+      border: none;
+      background: transparent;
+      color: #000000;
+      cursor: pointer;
+    }
+
+    select.score-input:hover {
+      background-color: #f0f4fa;
+    }
+
+    select.score-input.filled {
+      background-color: #e8f1fa;
+      color: #002060;
+    }
+
+    .row-calc td.col-label,
+    .row-calc td.col-score {
+      background-color: var(--total-fill);
+      font-weight: bold;
+    }
+
+    .row-top-border td.col-label,
+    .row-top-border td.col-score {
+      border-top: 2px solid var(--thick-border) !important;
+    }
+
+    .row-bottom-border td.col-label,
+    .row-bottom-border td.col-score {
+      border-bottom: 2px solid var(--thick-border) !important;
+    }
+
+    .row-grand td.col-label,
+    .row-grand td.col-score {
+      background-color: var(--grand-total-fill);
+      font-weight: bold;
+      font-size: 14px;
+      border-top: 2px solid var(--thick-border) !important;
+      border-bottom: 2px solid var(--thick-border) !important;
+    }
+
+    .blank-row td {
+      height: 18px;
+      background-color: #ffffff;
+      border-left: none !important;
+      border-right: none !important;
+    }
+
+    .excel-note {
+      background-color: var(--note-fill);
+      border: 1px solid #bf8f00 !important;
+      font-weight: bold;
+      font-size: 12px;
+      text-align: left !important;
+      padding-left: 6px !important;
+    }
+
+    .ref-header {
+      background-color: #d9d9d9;
+      font-weight: bold;
+      border-top: 2px solid var(--thick-border) !important;
+      border-bottom: 1px solid var(--thick-border) !important;
+    }
+
+    .ref-cell {
+      background-color: #ffffff;
+      font-size: 12px;
+    }
+
+    .ref-bold {
+      font-weight: bold;
+      background-color: #f2f2f2;
+    }
+
+    .pos {
+      color: var(--pos-text) !important;
+    }
+
+    .neg {
+      color: var(--neg-text) !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <span>YAHTZEE!! Interactive Excel-Style Scorecard</span>
+    <button type="button" id="resetBtn">Clear Scores / New Game</button>
+  </div>
+
+  <div class="sheet-container" role="region" aria-label="Yahtzee Excel Grid Scorecard" tabindex="0">
+    <table class="excel-grid" id="yahtzeeGrid">
+      <colgroup>
+        <col class="col-label"><col class="col-score">
+        <col class="col-label"><col class="col-score">
+        <col class="col-label"><col class="col-score">
+        <col class="col-label"><col class="col-score">
+        <col class="col-label"><col class="col-score">
+        <col class="col-label"><col class="col-score">
+        <col class="col-spacer">
+        <col class="col-os"><col class="col-os"><col class="col-os">
+        <col class="col-os"><col class="col-os"><col class="col-os">
+      </colgroup>
+      <tbody id="gridBody">
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const NUM_PLAYERS = 6;
+    const ROSTER = [
+      "RICH", "JON", "AMY", "NAME", "CLARKY", "MIKE",
+      "TIMI", "NIKKI", "JAMES", "ROD", "LAURIE", "MOM"
+    ];
+    const DEFAULT_PLAYERS = ["RICH", "JON", "AMY", "NAME", "NAME", "NAME"];
+
+    const range = (start, end, step = 1) => {
+      const arr = [];
+      for (let i = start; i <= end; i += step) arr.push(i);
+      return arr;
+    };
+
+    const UPPER_ROWS = [
+      { id: "ones", label: "1", par: 3, options: ["", 0, 1, 2, 3, 4, 5] },
+      { id: "twos", label: "2", par: 6, options: ["", 0, 2, 4, 6, 8, 10] },
+      { id: "threes", label: "3", par: 9, options: ["", 0, 3, 6, 9, 12, 15] },
+      { id: "fours", label: "4", par: 12, options: ["", 0, 4, 8, 12, 16, 20] },
+      { id: "fives", label: "5", par: 15, options: ["", 0, 5, 10, 15, 20, 25] },
+      { id: "sixes", label: "6", par: 18, options: ["", 0, 6, 12, 18, 24, 30] }
+    ];
+
+    const LOWER_ROWS = [
+      { id: "threeKind", label: "3 Kind", options: ["", 0, ...range(5, 30)] },
+      { id: "fourKind", label: "4 Kind", options: ["", 0, ...range(5, 30)] },
+      { id: "fullHouse", label: "House 25", options: ["", 0, 25] },
+      { id: "smallStraight", label: "Sml 30", options: ["", 0, 30] },
+      { id: "largeStraight", label: "Lrg 40", options: ["", 0, 40] },
+      { id: "yahtzee", label: "YAHTZEE", options: ["", 0, 50] },
+      { id: "chance", label: "Chance", options: ["", 0, ...range(5, 30)] },
+      { id: "yBonus", label: "Y Bonus", options: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], defaultVal: "0" }
+    ];
+
+    const gridBody = document.getElementById("gridBody");
+
+    function createTd(text = "", className = "", colSpan = 1) {
+      const td = document.createElement("td");
+      if (text !== "") td.textContent = text;
+      if (className) td.className = className;
+      if (colSpan > 1) td.colSpan = colSpan;
+      return td;
+    }
+
+    function addBlankRow() {
+      const tr = document.createElement("tr");
+      tr.className = "blank-row";
+      tr.appendChild(createTd("", "", 19));
+      gridBody.appendChild(tr);
+    }
+
+    function buildExcelSheet() {
+      gridBody.innerHTML = "";
+
+      const r1 = document.createElement("tr");
+      r1.appendChild(createTd("YAHTZEE!!", "title-cell", 19));
+      gridBody.appendChild(r1);
+
+      const r2 = document.createElement("tr");
+      for (let p = 0; p < NUM_PLAYERS; p++) {
+        const th = document.createElement("th");
+        th.colSpan = 2;
+        th.className = "player-header";
+
+        const lbl = document.createElement("label");
+        lbl.className = "sr-only";
+        lbl.htmlFor = `player-name-${p}`;
+        lbl.textContent = `Player ${p + 1} Name`;
+
+        const sel = document.createElement("select");
+        sel.id = `player-name-${p}`;
+        sel.className = "player-select";
+        ROSTER.forEach(name => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          if (name === DEFAULT_PLAYERS[p]) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener("change", () => {
+          updateAriaLabels();
+          saveState();
+        });
+
+        th.appendChild(lbl);
+        th.appendChild(sel);
+        r2.appendChild(th);
+      }
+      r2.appendChild(createTd("", "col-spacer"));
+      const osTh = document.createElement("th");
+      osTh.colSpan = 6;
+      osTh.className = "os-banner";
+      osTh.textContent = "OVER/SHORT";
+      r2.appendChild(osTh);
+      gridBody.appendChild(r2);
+
+      UPPER_ROWS.forEach(row => {
+        const tr = document.createElement("tr");
+        for (let p = 0; p < NUM_PLAYERS; p++) {
+          tr.appendChild(createTd(row.label, "col-label"));
+          tr.appendChild(createScoreCell(p, row));
+        }
+        tr.appendChild(createTd("", "col-spacer"));
+        for (let i = 0; i < 6; i++) {
+          const cls = i === 0 ? "col-os col-os-first" : "col-os";
+          tr.appendChild(createTd(row.par, cls));
+        }
+        gridBody.appendChild(tr);
+      });
+
+      const upperSummaries = [
+        { id: "upperSub", label: "TOTAL", init: "0", extraClass: "row-top-border" },
+        { id: "need63", label: "NEED 63", init: "63", extraClass: "" },
+        { id: "osDiff", label: "O/S", init: "0", extraClass: "" },
+        { id: "bonus35", label: "BONUS 35", init: "0", extraClass: "" },
+        { id: "upperTotal", label: "UPPER", init: "0", extraClass: "row-bottom-border" }
+      ];
+
+      upperSummaries.forEach(sum => {
+        const tr = document.createElement("tr");
+        tr.className = `row-calc ${sum.extraClass}`;
+        for (let p = 0; p < NUM_PLAYERS; p++) {
+          tr.appendChild(createTd(sum.label, "col-label"));
+          const td = createTd(sum.init, "col-score");
+          td.id = `${sum.id}-${p}`;
+          td.setAttribute("aria-live", "polite");
+          tr.appendChild(td);
+        }
+        tr.appendChild(createTd("", "col-spacer"));
+        tr.appendChild(createTd("", "", 6));
+        gridBody.appendChild(tr);
+      });
+
+      addBlankRow();
+
+      LOWER_ROWS.forEach(row => {
+        const tr = document.createElement("tr");
+        for (let p = 0; p < NUM_PLAYERS; p++) {
+          tr.appendChild(createTd(row.label, "col-label"));
+          tr.appendChild(createScoreCell(p, row));
+        }
+        tr.appendChild(createTd("", "col-spacer"));
+
+        if (row.id === "yBonus") {
+          tr.appendChild(createTd(""));
+          const noteTd = createTd('**SAVE "Y Bonus" Cells With "0" Typed in', "excel-note", 5);
+          tr.appendChild(noteTd);
+        } else {
+          tr.appendChild(createTd("", "", 6));
+        }
+        gridBody.appendChild(tr);
+      });
+
+      addBlankRow();
+
+      const finalRows = [
+        { id: "lowerTotal", label: "LOWER", cls: "row-calc row-top-border" },
+        { id: "upperRepeat", label: "UPPER", cls: "row-calc" },
+        { id: "grandTotal", label: "TOTAL", cls: "row-grand" }
+      ];
+
+      finalRows.forEach(fRow => {
+        const tr = document.createElement("tr");
+        tr.className = fRow.cls;
+        for (let p = 0; p < NUM_PLAYERS; p++) {
+          tr.appendChild(createTd(fRow.label, "col-label"));
+          const td = createTd("0", "col-score");
+          td.id = `${fRow.id}-${p}`;
+          td.setAttribute("aria-live", "polite");
+          tr.appendChild(td);
+        }
+        tr.appendChild(createTd("", "col-spacer"));
+        tr.appendChild(createTd("", "", 6));
+        gridBody.appendChild(tr);
+      });
+
+      addBlankRow();
+
+      const multHeader = document.createElement("tr");
+      [1, 2, 3, 4, 5, 6].forEach(num => {
+        multHeader.appendChild(createTd(num, "ref-header"));
+        multHeader.appendChild(createTd("", "ref-header"));
+      });
+      multHeader.appendChild(createTd("", "col-spacer"));
+      multHeader.appendChild(createTd("", "", 6));
+      gridBody.appendChild(multHeader);
+
+      for (let count = 0; count <= 5; count++) {
+        const tr = document.createElement("tr");
+        for (let die = 1; die <= 6; die++) {
+          tr.appendChild(createTd(count, "ref-cell ref-bold"));
+          tr.appendChild(createTd(count * die, "ref-cell"));
+        }
+        tr.appendChild(createTd("", "col-spacer"));
+        tr.appendChild(createTd("", "", 6));
+        gridBody.appendChild(tr);
+      }
+
+      addBlankRow();
+
+      const refHeaders = document.createElement("tr");
+      refHeaders.appendChild(createTd("NAME", "ref-header"));
+      refHeaders.appendChild(createTd("3/4 OF A KIND, CHANCE", "ref-header", 2));
+      refHeaders.appendChild(createTd("FULL HOUSE", "ref-header"));
+      refHeaders.appendChild(createTd("SMALL", "ref-header"));
+      refHeaders.appendChild(createTd("LARGE", "ref-header"));
+      refHeaders.appendChild(createTd("YAHTZEE", "ref-header"));
+      refHeaders.appendChild(createTd("Y-BONUS", "ref-header"));
+      refHeaders.appendChild(createTd("", "", 11));
+      gridBody.appendChild(refHeaders);
+
+      const rosterList = ["RICH", "AMY", "CLARKY", "JON", "MIKE", "TIMI", "NIKKI", "MIKE", "JAMES", "ROD", "LAURIE", "MOM"];
+      const specialScores = [
+        [0, 0, 0, 0, 0],
+        [25, 30, 40, 50, 100],
+        ["", "", "", "", 200],
+        ["", "", "", "", 300],
+        ["", "", "", "", 400],
+        ["", "", "", "", 500],
+        ["", "", "", "", 600],
+        ["", "", "", "", 700],
+        ["", "", "", "", 800],
+        ["", "", "", "", 900],
+        ["", "", "", "", 1000]
+      ];
+
+      for (let i = 0; i <= 30; i++) {
+        const tr = document.createElement("tr");
+        tr.appendChild(createTd(rosterList[i] || "", "ref-cell ref-bold"));
+        tr.appendChild(createTd(i, "ref-cell"));
+        tr.appendChild(createTd("", "ref-cell"));
+        const rowVals = specialScores[i] || ["", "", "", "", ""];
+        rowVals.forEach(v => tr.appendChild(createTd(v, "ref-cell")));
+        tr.appendChild(createTd("", "", 11));
+        gridBody.appendChild(tr);
+      }
+    }
+
+    function createScoreCell(playerIdx, row) {
+      const td = document.createElement("td");
+      td.className = "col-score";
+
+      const select = document.createElement("select");
+      select.className = "score-input";
+      select.id = `cell-${playerIdx}-${row.id}`;
+
+      row.options.forEach(val => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = val === "" ? "" : val;
+        if (row.defaultVal !== undefined && String(val) === row.defaultVal) {
+          opt.selected = true;
+        }
+        select.appendChild(opt);
+      });
+
+      select.addEventListener("change", () => {
+        const isFilled = (select.value !== "" && row.id !== "yBonus") || (row.id === "yBonus" && select.value !== "0");
+        select.classList.toggle("filled", isFilled);
+        calculatePlayer(playerIdx);
+        saveState();
+      });
+
+      td.appendChild(select);
+      return td;
+    }
+
+    function updateAriaLabels() {
+      for (let p = 0; p < NUM_PLAYERS; p++) {
+        const name = document.getElementById(`player-name-${p}`).value;
+        [...UPPER_ROWS, ...LOWER_ROWS].forEach(row => {
+          const el = document.getElementById(`cell-${p}-${row.id}`);
+          if (el) el.setAttribute("aria-label", `${name} ${row.label}`);
+        });
+      }
+    }
+
+    function calculatePlayer(p) {
+      let upperSub = 0;
+      let parSoFar = 0;
+
+      UPPER_ROWS.forEach(row => {
+        const val = document.getElementById(`cell-${p}-${row.id}`).value;
+        if (val !== "") {
+          upperSub += parseInt(val, 10);
+          parSoFar += row.par;
+        }
+      });
+
+      const need63 = Math.max(0, 63 - upperSub);
+      const osDiff = upperSub - parSoFar;
+      const bonus35 = upperSub >= 63 ? 35 : 0;
+      const upperTotal = upperSub + bonus35;
+
+      let lowerTotal = 0;
+      LOWER_ROWS.forEach(row => {
+        const val = document.getElementById(`cell-${p}-${row.id}`).value;
+        if (val !== "") {
+          lowerTotal += parseInt(val, 10);
+        }
+      });
+
+      const grandTotal = upperTotal + lowerTotal;
+
+      document.getElementById(`upperSub-${p}`).textContent = upperSub;
+      document.getElementById(`need63-${p}`).textContent = need63;
+
+      const osEl = document.getElementById(`osDiff-${p}`);
+      osEl.textContent = osDiff > 0 ? `+${osDiff}` : osDiff;
+      osEl.className = "col-score " + (osDiff > 0 ? "pos" : osDiff < 0 ? "neg" : "");
+
+      document.getElementById(`bonus35-${p}`).textContent = bonus35;
+      document.getElementById(`upperTotal-${p}`).textContent = upperTotal;
+      document.getElementById(`lowerTotal-${p}`).textContent = lowerTotal;
+      document.getElementById(`upperRepeat-${p}`).textContent = upperTotal;
+      document.getElementById(`grandTotal-${p}`).textContent = grandTotal;
+    }
+
+    function saveState() {
+      const state = { players: [], scores: {} };
+      for (let p = 0; p < NUM_PLAYERS; p++) {
+        state.players.push(document.getElementById(`player-name-${p}`).value);
+        state.scores[p] = {};
+        [...UPPER_ROWS, ...LOWER_ROWS].forEach(row => {
+          state.scores[p][row.id] = document.getElementById(`cell-${p}-${row.id}`).value;
+        });
+      }
+      localStorage.setItem("yahtzeeExcelState", JSON.stringify(state));
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem("yahtzeeExcelState");
+      if (!raw) return;
+      try {
+        const state = JSON.parse(raw);
+        for (let p = 0; p < NUM_PLAYERS; p++) {
+          if (state.players && state.players[p]) {
+            document.getElementById(`player-name-${p}`).value = state.players[p];
+          }
+          if (state.scores && state.scores[p]) {
+            [...UPPER_ROWS, ...LOWER_ROWS].forEach(row => {
+              const el = document.getElementById(`cell-${p}-${row.id}`);
+              if (el && state.scores[p][row.id] !== undefined) {
+                el.value = state.scores[p][row.id];
+                const isFilled = (el.value !== "" && row.id !== "yBonus") || (row.id === "yBonus" && el.value !== "0");
+                el.classList.toggle("filled", isFilled);
+              }
+            });
+          }
+        }
+      } catch (e) {
+        console.error("Error loading saved game:", e);
+      }
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("Clear all scores and start a new game?")) {
+        for (let p = 0; p < NUM_PLAYERS; p++) {
+          [...UPPER_ROWS, ...LOWER_ROWS].forEach(row => {
+            const el = document.getElementById(`cell-${p}-${row.id}`);
+            el.value = row.defaultVal !== undefined ? row.defaultVal : "";
+            el.classList.remove("filled");
+          });
+          calculatePlayer(p);
+        }
+        saveState();
+      }
+    });
+
+    buildExcelSheet();
+    loadState();
+    updateAriaLabels();
+    for (let p = 0; p < NUM_PLAYERS; p++) {
+      calculatePlayer(p);
+    }
+  </script>
+</body>
+</html>
